@@ -1,38 +1,56 @@
-/* frontend/src/App.css - FINAL AESTHETIC & RESPONSIVE DESIGN */
+/* frontend/src/App.css - PREMIUM MONOCHROME LIGHT STYLESHEET */
 
 :root {
-    --color-primary-dark: #263238; 
-    --color-primary-light: #546e7a;
-    --color-success: #388e3c; 
-    --color-denied: #d32f2f; 
-    --color-pending: #ff8f00; 
-    --color-bg-light: #f0f0f0; 
-    --color-panel-bg: rgb(215, 215, 215); 
-    --color-panel-border: #e5e5e5;
-    --color-text-dark: #333;
+    --color-primary-dark: #0f172a; /* Slate 900 */
+    --color-primary-light: #4f46e5; /* Indigo 600 */
+    --color-primary-hover: #4338ca; /* Indigo 700 */
+    --color-success: #10b981; /* Emerald 500 */
+    --color-success-bg: #ecfdf5; /* Emerald 50 */
+    --color-success-border: #a7f3d0;
+    --color-success-text: #047857;
+    --color-denied: #f43f5e; /* Rose 500 */
+    --color-denied-bg: #fff1f2; /* Rose 50 */
+    --color-denied-border: #fecdd3;
+    --color-denied-text: #be123c;
+    --color-pending: #f59e0b; /* Amber 500 */
+    --color-pending-bg: #fffbeb; /* Amber 50 */
+    --color-pending-border: #fde68a;
+    --color-pending-text: #b45309;
+    --color-bg-light: #f8fafc; /* Slate 50 */
+    --color-panel-bg: #ffffff; 
+    --color-panel-border: #e2e8f0; /* Slate 200 */
+    --color-text-primary: #0f172a;
+    --color-text-secondary: #475569; /* Slate 600 */
+    --color-text-hint: #64748b; /* Slate 500 */
 }
 
 body {
     background-color: var(--color-bg-light);
-    margin: 0;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    color: var(--color-text-dark);
+    color: var(--color-text-primary);
     font-size: 14px;
-    height: 100vh;
-    overflow-y: hidden; 
+    min-height: 100vh;
+    overflow-y: auto;
 }
 
-/* --- App Container (Fills Screen) --- */
+/* --- App Container (Scrollable Page) --- */
 .app-container {
-    max-width: 1400px;
-    height: calc(100vh - 40px); 
+    max-width: 1440px;
+    min-height: calc(100vh - 40px); 
     margin: 20px auto;
-    padding: 15px;
-    background-color: #ffffff;
-    border-radius: 4px;
-    box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+    padding: 24px;
+    background-color: var(--color-panel-bg);
+    border-radius: 16px;
+    border: 1px solid var(--color-panel-border);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
     display: flex;
     flex-direction: column;
+    animation: fadeIn 0.4s ease-out;
+}
+
+/* --- Fade In Animation --- */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 /* --- Header --- */
@@ -40,17 +58,43 @@ header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 5px 0 15px 0;
-    border-bottom: 1px solid #ccc;
-    margin-bottom: 15px;
+    padding: 0 0 20px 0;
+    border-bottom: 1px solid var(--color-panel-border);
+    margin-bottom: 20px;
     flex-shrink: 0; 
 }
+
+header h1 {
+    font-size: 1.8em;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    letter-spacing: -0.5px;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.95em;
+    color: var(--color-text-secondary);
+}
+
 .user-info button {
-    background-color: var(--color-primary-light);
+    background: #fff1f2;
+    color: var(--color-denied-text);
+    border: 1px solid var(--color-denied-border);
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-weight: 600;
+    font-size: 0.9em;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.user-info button:hover {
+    background: #f43f5e;
     color: white;
-    border: 1px solid var(--color-primary-light);
-    border-radius: 4px;
-    padding: 5px 10px;
+    transform: translateY(-1px);
 }
 
 /* --- Login Page --- */
@@ -61,181 +105,442 @@ header {
     max-width: 420px;
     padding: 40px; 
     text-align: center;
-    background-color: #fcfcfc;
-    border: 1px solid #ddd;
-    border-radius: 8px; 
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    background: #ffffff;
+    border: 1px solid var(--color-panel-border);
+    border-radius: 16px; 
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-}
-.login-container h2 {
-    font-size: 24px;
-    font-weight: bold;
-    margin-bottom: 25px;
-}
-.login-container input {
-    background-color: #fff;
-    border: 1px solid #ccc;
-    margin-bottom: 15px;
-    padding: 12px;
-    color: var(--color-text-dark); 
-}
-.login-container button {
-    background-color: var(--color-primary-dark);
-    color: white;
-    font-weight: bold;
-    border: none;
-    padding: 12px;
-    border-radius: 4px;
-    cursor: pointer;
+    animation: loginFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* --- Dashboard Layout (Space Filling) --- */
+@keyframes loginFadeIn {
+    from { opacity: 0; transform: translate(-50%, -46%); }
+    to { opacity: 1; transform: translate(-50%, -50%); }
+}
+
+.login-container h2 {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 30px;
+    color: var(--color-text-primary);
+}
+
+.login-container input {
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    color: var(--color-text-primary); 
+    font-size: 1em;
+    outline: none;
+    transition: all 0.15s ease;
+}
+
+.login-container input:focus {
+    border-color: var(--color-primary-light);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+}
+
+.login-container button {
+    background-color: var(--color-primary-light);
+    color: white;
+    font-weight: 600;
+    font-size: 1.05em;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.login-container button:hover {
+    background-color: var(--color-primary-hover);
+    transform: translateY(-1px);
+}
+
+/* --- Dashboard Layout (Scrollable Layout) --- */
 .dashboard-layout {
     display: flex;
-    gap: 15px;
+    gap: 20px;
     flex-grow: 1; 
-    overflow-y: hidden;
 }
 
 .main-content {
     flex: 1 1 65%;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 15px;
     min-width: 400px;
-    /* Removed overflow-y: auto here to control scrolling only on history panel */
     padding-bottom: 5px;
-    min-height: 0; /* Important for flex children calculations */
 }
 
 .right-sidebar {
-    flex: 1 1 30%;
-    min-width: 300px;
+    flex: 1 1 32%;
+    min-width: 360px;
     display: flex;
     flex-direction: column;
-    gap: 15px;
-    overflow-y: auto;
-    min-height: 0; /* Important for flex children calculations */
+    gap: 20px;
 }
 
 /* --- Panel Styling --- */
 .panel {
-    padding: 10px;
-    background-color: var(--color-panel-bg);
+    padding: 20px;
+    background-color: #ffffff;
     border: 1px solid var(--color-panel-border);
-    border-radius: 4px;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
 }
+
 .booking-history-panel {
-    flex-grow: 1; /* ALLOW THIS PANEL TO TAKE ALL REMAINING SPACE */
-    overflow-y: auto;
+    flex-grow: 1; 
     padding: 0;
-    min-height: 0; /* Allows the content to scroll */
+    border-radius: 12px;
+    border: 1px solid var(--color-panel-border);
 }
 
-/* --- Table Flow Control FIX --- */
-/* 1. Ensure all top elements in main-content maintain their intrinsic height */
-.main-content .low-stock-banner,
-.main-content .action-buttons,
-.main-content h3.section-title,
-.main-content > .table-container, /* Stock Table Container */
-.main-content > .panel:not(.booking-history-panel) { /* Recent Tx and Pending Bookings panels */
-    flex-shrink: 0;
+/* --- Banners --- */
+.low-stock-banner {
+    padding: 10px 16px;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.9em;
 }
 
+/* --- Sections --- */
+.section-title {
+    font-size: 1.15em;
+    font-weight: 650;
+    margin-top: 10px;
+    color: var(--color-text-primary);
+}
 
 /* --- Tables & Aesthetic --- */
 .table-container {
     overflow-x: auto;
+    border-radius: 8px;
+    border: 1px solid var(--color-panel-border);
 }
+
 table {
     width: 100%;
     min-width: 450px;
     border-collapse: collapse;
-    background-color: white;
-}
-th, td {
-    border: 1px solid #ddd;
-    padding: 8px;
-    text-align: left;
-    font-size: 0.9em;
-}
-th {
-    background-color: #f0f0f0;
-    font-weight: 600;
+    background-color: #ffffff;
 }
 
-/* --- Quick Transaction Fixes (Horizontal Alignment) --- */
+th, td {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 0.92em;
+    border-bottom: 1px solid var(--color-panel-border);
+    color: var(--color-text-primary);
+}
+
+th {
+    background-color: #f8fafc;
+    color: var(--color-text-secondary);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.8em;
+    letter-spacing: 0.5px;
+}
+
+tr {
+    transition: background-color 0.15s ease;
+}
+
+tr:hover {
+    background-color: #f8fafc;
+}
+
+/* --- Commodity Images --- */
+.commodity-image-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.commodity-thumbnail {
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid #cbd5e1;
+    background-color: #f1f5f9;
+}
+
+.commodity-sidebar-image {
+    width: 70px;
+    height: 70px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid #cbd5e1;
+    background-color: #f1f5f9;
+}
+
+/* --- Status Badges (Pills) --- */
+.status-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.8em;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    border-width: 1px;
+    border-style: solid;
+}
+
+.status-approved {
+    background-color: var(--color-success-bg);
+    color: var(--color-success-text);
+    border-color: var(--color-success-border);
+}
+
+.status-pending {
+    background-color: var(--color-pending-bg);
+    color: var(--color-pending-text);
+    border-color: var(--color-pending-border);
+}
+
+.status-denied {
+    background-color: var(--color-denied-bg);
+    color: var(--color-denied-text);
+    border-color: var(--color-denied-border);
+}
+
+.status-partially {
+    background-color: #f0fdf4;
+    color: #166534;
+    border-color: #bbf7d0;
+}
+
+/* --- Action Buttons (Quick Actions) --- */
+.action-buttons {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 5px;
+    flex-wrap: wrap;
+}
+
+.action-buttons button {
+    flex: 1 1 auto;
+    background: #ffffff;
+    color: var(--color-text-secondary);
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-weight: 600;
+    font-size: 0.9em;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.action-buttons button:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    transform: translateY(-1px);
+}
+
+/* --- Card Info / User Box --- */
+.card-info-box {
+    padding: 14px 18px;
+    background-color: #f8fafc;
+    border: 1px solid var(--color-panel-border);
+    border-radius: 12px;
+    color: var(--color-text-primary);
+    font-weight: 600;
+    font-size: 0.95em;
+}
+
+/* --- Reserve Ration Panel --- */
+.panel-title {
+    font-size: 1.1em;
+    font-weight: 600;
+    margin-bottom: 15px;
+    color: var(--color-text-primary);
+    border-bottom: 1px solid var(--color-panel-border);
+    padding-bottom: 8px;
+}
+
+.multi-booking-panel select,
+.multi-booking-panel input,
+.panel select,
+.panel input {
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: var(--color-text-primary);
+    border-radius: 6px;
+    padding: 6px 10px;
+    outline: none;
+    font-family: inherit;
+    transition: all 0.15s ease;
+}
+
+.multi-booking-panel select:focus,
+.multi-booking-panel input:focus,
+.panel select:focus,
+.panel input:focus {
+    border-color: var(--color-primary-light);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.hint-text {
+    color: var(--color-text-hint);
+    font-size: 0.85em;
+}
+
+.multi-booking-panel button,
+.panel button {
+    background-color: var(--color-primary-light);
+    color: white;
+    font-weight: 600;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 15px;
+    transition: all 0.15s ease;
+}
+
+.multi-booking-panel button:hover,
+.panel button:hover {
+    background-color: var(--color-primary-hover);
+    transform: translateY(-1px);
+}
+
+.multi-booking-panel button:disabled,
+.panel button:disabled {
+    background-color: #f1f5f9;
+    color: #94a3b8;
+    cursor: not-allowed;
+    border: 1px solid var(--color-panel-border);
+}
+
+/* --- Message and Status Text --- */
+.message-text {
+    margin-top: 12px;
+    font-size: 0.88em;
+    font-weight: 600;
+    text-align: center;
+}
+
+/* --- Quick Transaction (Horizontal Alignment) --- */
 .quick-tx-row-container {
     display: flex;
-    gap: 8px; 
+    gap: 10px; 
     align-items: flex-end;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 }
 .quick-tx-item {
     display: flex;
     flex-direction: column;
     flex-grow: 1;
 }
-.quick-tx-item:nth-child(1) { /* Type */
-    max-width: 30%;
-}
-.quick-tx-item:nth-child(3) { /* Quantity */
-    max-width: 25%;
-}
+.quick-tx-item:nth-child(1) { max-width: 35%; }
+.quick-tx-item:nth-child(3) { max-width: 30%; }
 .quick-tx-item select, .quick-tx-item input {
-    padding: 5px;
-    margin-bottom: 0;
     width: 100%;
+    margin-top: 4px;
 }
 .quick-tx-item label {
-    font-size: 0.9em;
-    margin-bottom: 2px;
+    font-size: 0.8em;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
 }
 
-/* --- Booking Controls FIX (Spacing) --- */
+/* --- Booking Controls --- */
 .booking-controls-flex {
     display: flex;
-    gap: 8px; 
-    margin-bottom: 10px;
-    flex-wrap: wrap;
+    gap: 10px; 
+    margin-bottom: 12px;
 }
+
 .booking-controls-flex button {
-    border-radius: 4px;
-    font-weight: 600;
+    border-radius: 8px;
+    font-weight: 650;
+    padding: 10px 16px;
+    margin-top: 0;
+    border: none;
 }
+
 .booking-controls-flex button:nth-child(1) { /* Approve */
     background-color: var(--color-success);
     color: white;
-    border: 1px solid var(--color-success);
 }
+
+.booking-controls-flex button:nth-child(1):hover {
+    background-color: #059669;
+}
+
 .booking-controls-flex button:nth-child(2) { /* Deny */
     background-color: var(--color-denied);
     color: white;
-    border: 1px solid var(--color-denied);
 }
-.booking-controls-flex button:nth-child(3) { /* Priority Allocation */
-    background-color: var(--color-primary-light);
-    color: white;
-    border: 1px solid var(--color-primary-light);
-    flex-grow: 1;
+
+.booking-controls-flex button:nth-child(2):hover {
+    background-color: #e11d48;
 }
 
 .booking-controls-history {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    margin-top: 15px;
     gap: 10px;
-    margin-top: 10px;
+    border-top: 1px solid var(--color-panel-border);
+    padding-top: 15px;
 }
+
+.booking-controls-history span {
+    font-size: 0.9em;
+    color: var(--color-text-secondary);
+}
+
 .booking-controls-history select {
-    padding: 5px;
-    width: 100px;
+    width: 120px;
+}
+
+/* --- Cart items summary inside table list --- */
+.cart-items-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cart-item-pill {
+    font-size: 0.9em;
+    color: var(--color-text-secondary);
+    background-color: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid #e2e8f0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+}
+
+.cart-item-pill .approved-indicator {
+    color: var(--color-success-text);
+    font-weight: bold;
+}
+.cart-item-pill .denied-indicator {
+    color: var(--color-denied-text);
+    font-weight: bold;
 }
 
 /* --- Media Queries (Responsiveness) --- */
-@media (max-width: 1000px) {
+@media (max-width: 1024px) {
     .dashboard-layout {
         flex-direction: column; 
         overflow-y: auto;

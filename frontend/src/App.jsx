@@ -1,11 +1,14 @@
-// frontend/src/App.jsx - FINAL COMPLETE CODE (UI & Logic)
+// frontend/src/App.jsx - Modular Cart-Style Ration Inventory Dashboard with Stock CRUD
 import React, { useState, useEffect, useCallback } from 'react';
 import './App.css'; 
 import { sendConfirmationEmail } from './emailService.js'; 
 
 const API_BASE_URL = 'http://localhost:5000/api';
 const DENIAL_TEMPLATE_ID = 'template_frxqqau';
-// --- Global Fetch Hooks (Keep these as defined) ---
+
+const getImagePath = (name) => `/${name.toLowerCase()}.png`;
+
+// --- Global Fetch Hooks ---
 const useStock = () => {
     const [stock, setStock] = useState([]);
     const fetchStock = useCallback(async () => {
@@ -50,7 +53,6 @@ const useAllBookings = () => {
     }, [fetchAllBookings]);
     return { allBookings, fetchAllBookings };
 };
-
 
 // --- Main App Component ---
 function App() {
@@ -122,7 +124,7 @@ function Login({ setUser }) {
                 onChange={(e) => setPassword(e.target.value)}
             />
             <button onClick={handleLogin}>Login</button>
-            <p className="message-text" style={{ color: message.includes('failed') || message.includes('error') ? 'var(--color-denied)' : 'inherit' }}>{message}</p>
+            <p className="message-text" style={{ color: 'var(--color-denied-text)' }}>{message}</p>
         </div>
     );
 }
@@ -175,7 +177,7 @@ function CardholderDashboard({ user }) {
     }, [fetchStock, fetchBookings, stock.length]);
 
     const placeBooking = async () => {
-        setMessage('Placing multi-item booking...');
+        setMessage('Placing booking basket...');
         
         const itemsToBook = Object.entries(multiBookingItems)
             .filter(([, qty]) => qty > 0)
@@ -200,7 +202,9 @@ function CardholderDashboard({ user }) {
 
             if (response.ok) {
                 setMessage(data.message);
-                setMultiBookingItems({});
+                const clearedItems = {};
+                stock.forEach(c => clearedItems[c.name] = 0);
+                setMultiBookingItems(clearedItems);
                 fetchBookings();
             } else {
                 setMessage(`Error: ${data.message}`);
@@ -227,10 +231,13 @@ function CardholderDashboard({ user }) {
                         <tbody>
                             {stock.map(c => (
                                 <tr key={c.name}>
-                                    <td>{c.name}</td>
+                                    <td className="commodity-image-cell">
+                                        <img src={getImagePath(c.name)} alt={c.name} className="commodity-thumbnail" onError={(e)=>{e.target.style.display='none'}} />
+                                        <span>{c.name}</span>
+                                    </td>
                                     <td>{c.unit}</td>
                                     <td>{c.stock.toFixed(2)}</td>
-                                    <td>{c.pricePerUnit.toFixed(2)}</td>
+                                    <td>₹{c.pricePerUnit.toFixed(2)}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -242,18 +249,35 @@ function CardholderDashboard({ user }) {
                     <div className="table-container">
                         <table>
                             <thead>
-                                <tr><th>Item</th><th>Qty</th><th>Status</th><th>Time</th></tr>
+                                <tr><th>Items List</th><th>Total Price</th><th>Status</th><th>Time</th></tr>
                             </thead>
                             <tbody>
                                 {myBookings.length === 0 ? <tr><td colSpan="4" style={{textAlign: 'center', fontStyle: 'italic'}}>No content in table</td></tr> :
-                                myBookings.map(b => (
-                                    <tr key={b.id}>
-                                        <td>{b.commodity}</td>
-                                        <td>{b.quantity}</td>
-                                        <td style={{color: b.status === 'APPROVED' ? 'var(--color-success)' : b.status === 'PENDING' ? 'var(--color-pending)' : 'var(--color-denied)'}}>{b.status}</td>
-                                        <td>{b.time}</td>
-                                    </tr>
-                                ))}
+                                myBookings.map(b => {
+                                    const totalCost = b.items.reduce((sum, item) => sum + (item.pricePerUnit * item.quantity), 0);
+                                    const badgeClass = b.status.toLowerCase().includes('partial') ? 'status-partially' : `status-${b.status.toLowerCase()}`;
+                                    return (
+                                        <tr key={b.id}>
+                                            <td>
+                                                <div className="cart-items-summary">
+                                                    {b.items.map((item, idx) => (
+                                                        <div key={idx} className="cart-item-pill">
+                                                            <span>{item.commodity} ({item.quantity} {item.unit})</span>
+                                                            {item.status !== 'PENDING' && (
+                                                                <span className={item.status.includes('APPROVED') ? 'approved-indicator' : 'denied-indicator'}>
+                                                                    [{item.status}]
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </td>
+                                            <td>{totalCost === 0 ? "FREE" : `₹${totalCost.toFixed(2)}`}</td>
+                                            <td><span className={`status-badge ${badgeClass}`}>{b.status}</span></td>
+                                            <td>{b.time}</td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>
@@ -267,7 +291,7 @@ function CardholderDashboard({ user }) {
                 </div>
                 
                 <div className="panel multi-booking-panel">
-                    <div className="panel-title">Reserve Ration (Multi-Item)</div>
+                    <div className="panel-title">Reserve Ration (Checkout Cart)</div>
                     
                     <div className="table-container multi-booking-table">
                         <table>
@@ -277,7 +301,10 @@ function CardholderDashboard({ user }) {
                             <tbody>
                                 {stock.map(c => (
                                     <tr key={c.name}>
-                                        <td>{c.name}</td>
+                                        <td className="commodity-image-cell">
+                                            <img src={getImagePath(c.name)} alt={c.name} className="commodity-sidebar-image" onError={(e)=>{e.target.style.display='none'}} />
+                                            <span>{c.name}</span>
+                                        </td>
                                         <td className="hint-text">{getEligibilityText(c.name)}</td>
                                         <td>
                                             <input 
@@ -287,7 +314,7 @@ function CardholderDashboard({ user }) {
                                                 value={multiBookingItems[c.name] || 0}
                                                 onChange={(e) => updateBookingItem(c.name, e.target.value)}
                                                 disabled={!isEligibleCard}
-                                                style={{width: '70px', padding: '2px'}}
+                                                style={{width: '75px'}}
                                             />
                                         </td>
                                     </tr>
@@ -297,7 +324,7 @@ function CardholderDashboard({ user }) {
                     </div>
                     
                     <button onClick={placeBooking} disabled={!isEligibleCard}>Place Booking</button>
-                    <p className="message-text" style={{ color: message.includes('Error') ? 'var(--color-denied)' : 'var(--color-success)' }}>{message}</p>
+                    <p className="message-text" style={{ color: message.includes('Error') ? 'var(--color-denied-text)' : 'var(--color-success-text)' }}>{message}</p>
                 </div>
             </div>
         </div>
@@ -306,8 +333,6 @@ function CardholderDashboard({ user }) {
 
 // --- Shopkeeper (ADMIN) Dashboard ---
 function ShopkeeperDashboard() {
-    // FIX: Explicitly read a property from 'user' to satisfy linter check.
-    
     const { stock, fetchStock } = useStock();
     const { transactions, fetchTransactions } = useTransactions();
     const { allBookings, fetchAllBookings } = useAllBookings();
@@ -316,11 +341,14 @@ function ShopkeeperDashboard() {
     const [message, setMessage] = useState('');
     const [historyFilter, setHistoryFilter] = useState('All');
 
-    // Quick Transaction State (Not functional, for UI demo only)
-    const [txType, setTxType] = useState('ISSUE');
-    const [txComm, setTxComm] = useState('Rice');
-    const [txQty, setTxQty] = useState('');
-    const [txMsg, setTxMsg] = useState('');
+    // CRUD Inventory Management State
+    const [selectedCommName, setSelectedCommName] = useState('');
+    const [newName, setNewName] = useState('');
+    const [newUnit, setNewUnit] = useState('kg');
+    const [newStock, setNewStock] = useState('');
+    const [newPrice, setNewPrice] = useState('');
+    const [editStock, setEditStock] = useState('');
+    const [editPrice, setEditPrice] = useState('');
 
     const fetchPendingBookings = useCallback(async () => {
         try {
@@ -346,28 +374,24 @@ function ShopkeeperDashboard() {
     }, [fetchStock, fetchTransactions, fetchPendingBookings, fetchAllBookings]);
 
     const handleApprove = async (id) => {
-        setMessage(`Approving ${id}...`);
+        setMessage(`Approving booking ${id.substring(0, 8)}...`);
         try {
             const response = await fetch(`${API_BASE_URL}/booking/approve/${id}`, { method: 'POST' });
             const data = await response.json();
             
             if (response.ok) {
+                const { approved_booking, recipient_email } = data; 
                 
-                // Retrieve data for email dispatch
-                const { approved_booking, commodity_data, recipient_email } = data; 
-                
-                if (approved_booking && commodity_data && recipient_email) {
-                    
+                if (approved_booking && recipient_email) {
                     const recipient_user_data = {
                         username: approved_booking.username, 
                         email: recipient_email 
                     };
                     
-                    sendConfirmationEmail(approved_booking, recipient_user_data, commodity_data); 
-                    
-                    setMessage(`Approved! **Email Confirmation Sent to ${recipient_email}!**`);
+                    sendConfirmationEmail(approved_booking, recipient_user_data); 
+                    setMessage(`Approved booking! Email notification sent to ${recipient_email}!`);
                 } else {
-                    setMessage(`Approved! (Data missing for email, refreshing tables...)`);
+                    setMessage(`Approved booking! Refreshing tables...`);
                 }
                 
                 fetchTransactions(); 
@@ -383,51 +407,42 @@ function ShopkeeperDashboard() {
         }
     };
     
-    // --- NEW: HANDLE DENY FUNCTION ---
-// Inside ShopkeeperDashboard component in App.jsx
-
-const handleDeny = async (id) => {
-    setMessage(`Denying ${id}...`);
-    try {
-        const response = await fetch(`${API_BASE_URL}/booking/deny/${id}`, { method: 'POST' });
-        const data = await response.json();
-        
-        if (response.ok) {
+    const handleDeny = async (id) => {
+        setMessage(`Denying booking ${id.substring(0, 8)}...`);
+        try {
+            const response = await fetch(`${API_BASE_URL}/booking/deny/${id}`, { method: 'POST' });
+            const data = await response.json();
             
-            // Capture data returned by Python
-            const { denied_booking, commodity_data, recipient_email } = data;
-
-            if (denied_booking && commodity_data && recipient_email) {
+            if (response.ok) {
+                const { denied_booking, recipient_email } = data;
                 
-                const recipient_user_data = {
-                    username: denied_booking.username, 
-                    email: recipient_email 
-                };
+                if (denied_booking && recipient_email) {
+                    const recipient_user_data = {
+                        username: denied_booking.username, 
+                        email: recipient_email 
+                    };
+                    
+                    sendConfirmationEmail(
+                        denied_booking, 
+                        recipient_user_data, 
+                        DENIAL_TEMPLATE_ID
+                    ); 
+                    
+                    setMessage(`Denied booking! Confirmation email sent to ${recipient_email}.`);
+                } else {
+                    setMessage(`Denied booking successfully.`);
+                }
                 
-                // --- TRIGGER EMAIL WITH DENIAL TEMPLATE ---
-                sendConfirmationEmail(
-                    denied_booking, 
-                    recipient_user_data, 
-                    commodity_data, 
-                    DENIAL_TEMPLATE_ID // <--- PASSES THE DENIAL ID
-                ); 
-                
-                setMessage(`Denied! Confirmation email sent to ${recipient_email}.`);
+                fetchPendingBookings();
+                fetchAllBookings();
             } else {
-                setMessage(data.message);
+                setMessage(`Error: ${data.message}`);
             }
-
-            // Refresh UI
-            fetchPendingBookings();
-            fetchAllBookings();
-        } else {
-            setMessage(`Error: ${data.message}`);
+        } catch (error) {
+            console.error("Denial network error:", error);
+            setMessage('Network error during denial.');
         }
-    } catch (error) {
-        console.error("Denial network error:", error);
-        setMessage('Network error during denial.');
-    }
-};
+    };
   
     const handleProcessPriority = async () => {
         setMessage("Processing priority allocation...");
@@ -439,11 +454,10 @@ const handleDeny = async (id) => {
             const data = await response.json();
 
             if (response.ok) {
-                // FIX: Loop through approved items and send individual emails
                 const approvedItems = data.approved_items || [];
                 
                 if (approvedItems.length > 0) {
-                    setMessage(`Priority processing complete. Sending ${approvedItems.length} email(s)...`);
+                    setMessage(`Priority allocation complete. Sending ${approvedItems.length} email(s)...`);
                     
                     approvedItems.forEach(item => {
                         const recipient_user_data = {
@@ -451,18 +465,17 @@ const handleDeny = async (id) => {
                             email: item.recipient_email
                         };
                         
-                        sendConfirmationEmail(item.booking, recipient_user_data, item.commodity);
+                        sendConfirmationEmail(item.booking, recipient_user_data);
                         successCount++;
                     });
                 }
                 
-                setMessage(`Priority allocation finished. ${data.message.split('.')[0]}. ${successCount} email(s) triggered.`);
+                setMessage(`Priority allocation finished. ${data.message}. ${successCount} email(s) triggered.`);
 
                 fetchTransactions();
                 fetchStock();
                 fetchPendingBookings();
                 fetchAllBookings();
-
             } else {
                 setMessage(`Error: ${data.message}`);
             }
@@ -472,14 +485,97 @@ const handleDeny = async (id) => {
         }
     };
 
-    const filteredHistory = allBookings.filter(b => {
-        if (historyFilter === 'All') return true;
-        return b.status === historyFilter.toUpperCase();
-    }).slice(0, 100);
-
-    const handleQuickTx = () => {
-        setTxMsg('Feature not fully implemented in PoC. Use booking approval.');
+    // CRUD inventory request triggers
+    const handleAddCommoditySubmit = async (e) => {
+        e.preventDefault();
+        if (!newName.trim() || !newUnit.trim()) {
+            setMessage("Error: Name and Unit are required.");
+            return;
+        }
+        setMessage(`Adding commodity ${newName}...`);
+        try {
+            const response = await fetch(`${API_BASE_URL}/stock/add`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: newName.trim(),
+                    unit: newUnit.trim(),
+                    stock: parseFloat(newStock) || 0,
+                    pricePerUnit: parseFloat(newPrice) || 0
+                })
+            });
+            const data = await response.json();
+            if (response.ok) {
+                setMessage(data.message);
+                setNewName('');
+                setNewStock('');
+                setNewPrice('');
+                fetchStock();
+            } else {
+                setMessage(`Error: ${data.message}`);
+            }
+        } catch (err) {
+            console.error(err);
+            setMessage("Error adding commodity.");
+        }
     };
+
+    const handleUpdateCommoditySubmit = async (e) => {
+        e.preventDefault();
+        if (!selectedCommName) return;
+        setMessage(`Updating commodity ${selectedCommName}...`);
+        try {
+            const response = await fetch(`${API_BASE_URL}/stock/update/${selectedCommName}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    stock: parseFloat(editStock) || 0,
+                    pricePerUnit: parseFloat(editPrice) || 0
+                })
+            });
+            const data = await response.json();
+            if (response.ok) {
+                setMessage(data.message);
+                setSelectedCommName('');
+                fetchStock();
+            } else {
+                setMessage(`Error: ${data.message}`);
+            }
+        } catch (err) {
+            console.error(err);
+            setMessage("Error updating commodity.");
+        }
+    };
+
+    const handleDeleteCommodity = async (name) => {
+        if (!window.confirm(`Are you sure you want to delete '${name}'?`)) return;
+        setMessage(`Deleting commodity ${name}...`);
+        try {
+            const response = await fetch(`${API_BASE_URL}/stock/delete/${name}`, {
+                method: 'POST'
+            });
+            const data = await response.json();
+            if (response.ok) {
+                setMessage(data.message);
+                if (selectedCommName === name) setSelectedCommName('');
+                fetchStock();
+            } else {
+                setMessage(`Error: ${data.message}`);
+            }
+        } catch (err) {
+            console.error(err);
+            setMessage("Error deleting commodity.");
+        }
+    };
+
+    // Normalize casing for history filtering to eliminate mismatch errors
+    const filteredHistory = allBookings.filter(b => {
+        const status = (b.status || '').toUpperCase();
+        if (historyFilter === 'All') return true;
+        if (historyFilter === 'Pending') return status === 'PENDING';
+        if (historyFilter === 'Approved') return status === 'APPROVED' || status === 'PARTIALLY APPROVED';
+        return status === 'DENIED';
+    }).slice(0, 100);
 
     return (
         <div className="dashboard-layout">
@@ -491,16 +587,56 @@ const handleDeny = async (id) => {
                     <table>
                         <thead>
                             <tr>
-                                <th>Commodity</th><th>Unit</th><th>Stock</th><th>Price per unit</th>
+                                <th>Commodity</th><th>Unit</th><th>Stock</th><th>Price per unit</th><th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {stock.map(c => (
                                 <tr key={c.name}>
-                                    <td>{c.name}</td>
+                                    <td className="commodity-image-cell">
+                                        <img src={getImagePath(c.name)} alt={c.name} className="commodity-thumbnail" onError={(e)=>{e.target.style.display='none'}} />
+                                        <span>{c.name}</span>
+                                    </td>
                                     <td>{c.unit}</td>
                                     <td>{c.stock.toFixed(2)}</td>
-                                    <td>{c.pricePerUnit.toFixed(2)}</td>
+                                    <td>₹{c.pricePerUnit.toFixed(2)}</td>
+                                    <td>
+                                        <button 
+                                            onClick={() => {
+                                                setSelectedCommName(c.name);
+                                                setEditStock(c.stock.toString());
+                                                setEditPrice(c.pricePerUnit.toString());
+                                            }}
+                                            style={{
+                                                padding: '5px 10px', 
+                                                fontSize: '0.85em', 
+                                                marginRight: '6px',
+                                                background: '#f1f5f9',
+                                                color: '#0f172a',
+                                                border: '1px solid #cbd5e1',
+                                                borderRadius: '6px',
+                                                cursor: 'pointer',
+                                                fontWeight: '600'
+                                            }}
+                                        >
+                                            Edit
+                                        </button>
+                                        <button 
+                                            onClick={() => handleDeleteCommodity(c.name)}
+                                            style={{
+                                                padding: '5px 10px', 
+                                                fontSize: '0.85em', 
+                                                background: '#ffe4e6',
+                                                color: '#be123c',
+                                                border: '1px solid #fecdd3',
+                                                borderRadius: '6px',
+                                                cursor: 'pointer',
+                                                fontWeight: '600'
+                                            }}
+                                        >
+                                            Delete
+                                        </button>
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>
@@ -508,10 +644,6 @@ const handleDeny = async (id) => {
                 </div>
                 
                 <div className="action-buttons">
-                    <button onClick={handleQuickTx}>Add Stock</button>
-                    <button onClick={handleQuickTx}>Issue Stock</button>
-                    <button onClick={() => alert('Reports not implemented in PoC.')}>Reports</button>
-                    <button onClick={() => alert('Save data function would trigger API call to persist.')}>Save Data</button>
                     <button onClick={fetchStock}>Load Data</button>
                 </div>
 
@@ -537,19 +669,30 @@ const handleDeny = async (id) => {
                     <div className="table-container">
                         <table>
                             <thead>
-                                <tr><th>ID</th><th>Cardholder</th><th>Commodity</th><th>Qty</th><th>Status</th></tr>
+                                <tr><th>ID</th><th>Cardholder</th><th>Items List</th><th>Total Price</th><th>Status</th></tr>
                             </thead>
                             <tbody>
                                 {pendingBookings.length === 0 ? <tr><td colSpan="5" style={{textAlign: 'center', fontStyle: 'italic'}}>No content in table</td></tr> :
-                                pendingBookings.map(b => (
-                                    <tr key={b.id}>
-                                        <td>{b.id.substring(0, 8)}...</td>
-                                        <td>{b.username}</td>
-                                        <td>{b.commodity}</td>
-                                        <td>{b.quantity}</td>
-                                        <td>{b.status}</td>
-                                    </tr>
-                                ))}
+                                pendingBookings.map(b => {
+                                    const totalCost = b.items.reduce((sum, item) => sum + (item.pricePerUnit * item.quantity), 0);
+                                    return (
+                                        <tr key={b.id}>
+                                            <td>{b.id.substring(0, 8)}...</td>
+                                            <td>{b.username}</td>
+                                            <td>
+                                                <div className="cart-items-summary">
+                                                    {b.items.map((item, idx) => (
+                                                        <div key={idx} className="cart-item-pill">
+                                                            {item.commodity}: {item.quantity} {item.unit}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </td>
+                                            <td>{totalCost === 0 ? "FREE" : `₹${totalCost.toFixed(2)}`}</td>
+                                            <td><span className="status-badge status-pending">{b.status}</span></td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>
@@ -560,55 +703,114 @@ const handleDeny = async (id) => {
                      <div className="table-container">
                         <table>
                             <thead>
-                                <tr><th>Time</th><th>User</th><th>Item</th><th>Qty</th><th>Status</th></tr>
+                                <tr><th>Time</th><th>User</th><th>Items List</th><th>Total Price</th><th>Status</th></tr>
                             </thead>
                             <tbody>
                                 {filteredHistory.length === 0 ? <tr><td colSpan="5" style={{textAlign: 'center', fontStyle: 'italic'}}>No history found.</td></tr> :
-                                filteredHistory.map(b => (
-                                    <tr key={b.id}>
-                                        <td>{b.time}</td>
-                                        <td>{b.username}</td>
-                                        <td>{b.commodity}</td>
-                                        <td>{b.quantity}</td>
-                                        <td style={{color: b.status === 'APPROVED' ? 'var(--color-success)' : b.status === 'PENDING' ? 'var(--color-pending)' : 'var(--color-denied)'}}>{b.status}</td>
-                                    </tr>
-                                ))}
+                                filteredHistory.map(b => {
+                                    const totalCost = b.items.reduce((sum, item) => sum + (item.pricePerUnit * item.quantity), 0);
+                                    const badgeClass = b.status.toLowerCase().includes('partial') ? 'status-partially' : `status-${b.status.toLowerCase()}`;
+                                    return (
+                                        <tr key={b.id}>
+                                            <td>{b.time}</td>
+                                            <td>{b.username}</td>
+                                            <td>
+                                                <div className="cart-items-summary">
+                                                    {b.items.map((item, idx) => (
+                                                        <div key={idx} className="cart-item-pill">
+                                                            <span>{item.commodity} ({item.quantity} {item.unit})</span>
+                                                            <span className={item.status.includes('APPROVED') ? 'approved-indicator' : 'denied-indicator'}>
+                                                                [{item.status}]
+                                                            </span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </td>
+                                            <td>{totalCost === 0 ? "FREE" : `₹${totalCost.toFixed(2)}`}</td>
+                                            <td><span className={`status-badge ${badgeClass}`}>{b.status}</span></td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                      </div>
                 </div>
             </div>
 
-            {/* RIGHT SIDEBAR: Quick Tx & Booking Actions */}
+            {/* RIGHT SIDEBAR: CRUD Forms & Booking Actions */}
             <div className="right-sidebar">
                 <div className="panel">
-                    <div className="panel-title">Quick Transaction</div>
+                    <div className="panel-title">Manage Inventory (CRUD)</div>
                     
-                    <div className="quick-tx-row-container">
-                        <div className="quick-tx-item">
-                            <label>Type</label>
-                            <select value={txType} onChange={e => setTxType(e.target.value)}>
-                                <option>ISSUE</option>
-                                <option>ADD</option>
-                            </select>
-                        </div>
-                        <div className="quick-tx-item">
-                            <label>Commodity</label>
-                            <select value={txComm} onChange={e => setTxComm(e.target.value)}>
-                                {stock.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
-                            </select>
-                        </div>
-                        <div className="quick-tx-item">
-                            <label>Quantity</label>
-                            <input type="number" placeholder="Qty" value={txQty} onChange={e => setTxQty(e.target.value)} style={{padding: '5px'}} />
-                        </div>
-                    </div>
-                    
-                    <button onClick={handleQuickTx} style={{width: '100%', marginTop: '5px'}}>Submit</button>
-                    <p className="message-text" style={{ color: txMsg.includes('fully implemented') ? '#555' : 'var(--color-denied)', fontSize: '0.8em', marginTop: '10px' }}>{txMsg}</p>
+                    {selectedCommName ? (
+                        <form onSubmit={handleUpdateCommoditySubmit}>
+                            <h4 style={{marginBottom: '10px', fontSize: '0.95em'}}>Edit: {selectedCommName}</h4>
+                            <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
+                                <label style={{fontSize: '0.8em', fontWeight: 'bold'}}>STOCK LEVEL</label>
+                                <input 
+                                    type="number" 
+                                    step="any"
+                                    value={editStock} 
+                                    onChange={e => setEditStock(e.target.value)} 
+                                    style={{padding: '6px', fontSize: '0.95em'}}
+                                />
+                                
+                                <label style={{fontSize: '0.8em', fontWeight: 'bold'}}>PRICE PER UNIT (₹)</label>
+                                <input 
+                                    type="number" 
+                                    step="any"
+                                    value={editPrice} 
+                                    onChange={e => setEditPrice(e.target.value)} 
+                                    style={{padding: '6px', fontSize: '0.95em'}}
+                                />
+                            </div>
+                            <div style={{display: 'flex', gap: '10px', marginTop: '12px'}}>
+                                <button type="submit" style={{padding: '8px', background: 'var(--color-primary-light)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', flex: 1, fontWeight: '600'}}>Save</button>
+                                <button type="button" onClick={() => setSelectedCommName('')} style={{padding: '8px', background: '#e2e8f0', color: '#0f172a', border: 'none', borderRadius: '6px', cursor: 'pointer', flex: 1, fontWeight: '600'}}>Cancel</button>
+                            </div>
+                        </form>
+                    ) : (
+                        <form onSubmit={handleAddCommoditySubmit}>
+                            <h4 style={{marginBottom: '10px', fontSize: '0.95em'}}>Add Commodity</h4>
+                            <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
+                                <input 
+                                    type="text" 
+                                    placeholder="Name (e.g. Ragi, Oil)" 
+                                    value={newName} 
+                                    onChange={e => setNewName(e.target.value)}
+                                    style={{padding: '6px', fontSize: '0.95em'}}
+                                />
+                                <select 
+                                    value={newUnit} 
+                                    onChange={e => setNewUnit(e.target.value)}
+                                    style={{padding: '6px', fontSize: '0.95em'}}
+                                >
+                                    <option value="kg">kg</option>
+                                    <option value="L">Litre (L)</option>
+                                </select>
+                                <input 
+                                    type="number" 
+                                    placeholder="Initial Stock" 
+                                    value={newStock} 
+                                    onChange={e => setNewStock(e.target.value)}
+                                    style={{padding: '6px', fontSize: '0.95em'}}
+                                />
+                                <input 
+                                    type="number" 
+                                    placeholder="Price per unit (₹)" 
+                                    value={newPrice} 
+                                    onChange={e => setNewPrice(e.target.value)}
+                                    style={{padding: '6px', fontSize: '0.95em'}}
+                                />
+                            </div>
+                            <button type="submit" style={{width: '100%', padding: '10px', background: 'var(--color-primary-light)', color: 'white', border: 'none', borderRadius: '8px', marginTop: '12px', cursor: 'pointer', fontWeight: '600'}}>
+                                Add Item
+                            </button>
+                        </form>
+                    )}
                 </div>
 
-                <div className="panel" style={{flexGrow: 1}}>
+                <div className="panel">
                     <div className="panel-title">Booking Actions</div>
                     <div className="booking-controls-flex">
                         <button onClick={() => {
@@ -624,7 +826,7 @@ const handleDeny = async (id) => {
                     <div className="booking-controls-flex" style={{marginTop: '10px'}}>
                          <button onClick={handleProcessPriority} style={{flexGrow: 1}}>
                             Process Priority Allocation
-                        </button>
+                         </button>
                     </div>
                     
                     <div className="booking-controls-history">
@@ -637,7 +839,7 @@ const handleDeny = async (id) => {
                         </select>
                     </div>
 
-                    <p className="message-text" style={{color: message.includes('Error') ? 'var(--color-denied)' : 'var(--color-success)', fontSize: '0.9em', marginTop: '10px'}}>{message}</p>
+                    <p className="message-text" style={{color: message.includes('Error') ? 'var(--color-denied-text)' : 'var(--color-success-text)', fontSize: '0.9em', marginTop: '10px'}}>{message}</p>
                 </div>
             </div>
         </div>
